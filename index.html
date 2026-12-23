@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L'Énigme des Formes</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Polices élégantes : Cinzel (titres) et Inter (interface) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Palette ardoise / bleu nuit profond et or ambré */
+        :root {
+            --bg-deep: #0b1016;
+            --bg-panel: #131b24;
+            --gold: #d4af37;
+            --gold-soft: #e6c970;
+            --copper: #c87d55;
+            --parchment: #f0e6d2;
+            --muted: #94a3b8;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--parchment);
+            font-family: 'Inter', sans-serif;
+            background-image:
+                radial-gradient(circle at 18% 18%, rgba(212, 175, 55, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 82% 82%, rgba(200, 125, 85, 0.06) 0%, transparent 45%);
+            min-height: 100vh;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .font-serif-display {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Effet de lueur dorée sur la tuile sélectionnée et ses occurrences */
+        .tile-selected {
+            border-color: var(--gold) !important;
+            background-color: rgba(212, 175, 55, 0.16) !important;
+            box-shadow: 0 0 18px rgba(212, 175, 55, 0.28);
+            transform: translateY(-2px);
+        }
+
+        /* Animation de victoire */
+        @keyframes pulseGold {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.35); }
+            50% { box-shadow: 0 0 28px 6px rgba(212, 175, 55, 0.25); }
+        }
+        .victory-glow {
+            animation: pulseGold 2.6s ease-in-out infinite;
+            border-color: var(--gold) !important;
+        }
+
+        /* Animation d'erreur légère */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        /* Apparition douce des encadrés */
+        .fade-in {
+            animation: fadeIn 0.45s ease forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Autoriser la sélection de texte dans le champ du nom du gagnant */
+        input[type="text"] {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        /* Encoches latérales façon billet pour le ticket de victoire */
+        .ticket-cutout-left,
+        .ticket-cutout-right {
+            position: absolute;
+            top: 50%;
+            width: 24px;
+            height: 24px;
+            background-color: var(--bg-deep);
+            border: 1px solid rgba(212, 175, 55, 0.55);
+            border-radius: 9999px;
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+        .ticket-cutout-left { left: -13px; border-left-color: transparent; }
+        .ticket-cutout-right { right: -13px; border-right-color: transparent; }
+
+        /* Règles d'impression : n'imprime proprement que le ticket officiel */
+        @media print {
+            body {
+                background: #ffffff !important;
+                background-image: none !important;
+                color: #0b1016 !important;
+                padding: 0 !important;
+                min-height: auto !important;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #ticket-printable,
+            #ticket-printable * {
+                visibility: visible;
+            }
+            #ticket-printable {
+                position: fixed !important;
+                left: 50% !important;
+                top: 24px !important;
+                transform: translateX(-50%) !important;
+                width: 92% !important;
+                max-width: 680px !important;
+                box-shadow: none !important;
+                background: #0b1016 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .ticket-cutout-left,
+            .ticket-cutout-right {
+                background-color: #ffffff !important;
+            }
+            #ticket-actions {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between px-4 py-8 sm:py-12">
+
+    <!-- Conteneur principal -->
+    <main class="w-full max-w-4xl mx-auto flex flex-col gap-6 sm:gap-8">
+
+        <!-- En-tête -->
+        <header class="text-center space-y-3">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 text-[#e6c970] text-xs uppercase tracking-[0.22em]">
+                <span>Cryptogramme Géométrique</span>
+            </div>
+            <h1 class="font-serif-display text-3xl sm:text-5xl font-semibold tracking-wide text-[#f0e6d2]">
+                L'Énigme des Formes
+            </h1>
+            <p class="max-w-2xl mx-auto text-sm sm:text-base text-[#94a3b8] leading-relaxed px-2">
+                Chaque forme correspond à une lettre. Quelle formule en trois mots traduit l'idée qu'une limite, un repère ou une juste proportion permet de s'inscrire dans le temps&nbsp;?
+            </p>
+        </header>
+
+        <!-- Zone principale du cryptogramme -->
+        <section id="puzzle-card" class="rounded-2xl border border-[#d4af37]/25 bg-[#131b24]/90 backdrop-blur-sm p-5 sm:p-8 shadow-2xl transition-all duration-500">
+
+            <!-- Barre d'information discrète -->
+            <div class="flex items-center justify-between mb-6 text-xs text-[#94a3b8]">
+                <span class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-[#d4af37]"></span>
+                    Sélectionnez une forme puis tapez une lettre
+                </span>
+                <span id="selection-indicator" class="text-[#e6c970] font-medium hidden sm:inline">
+                    Symbole #1 sélectionné
+                </span>
+            </div>
+
+            <!-- Grille de la phrase en 3 blocs distincts (QUI | MESURE | DURE) -->
+            <div id="cipher-board" class="flex flex-wrap items-center justify-center gap-y-6 gap-x-6 sm:gap-x-10 py-4" aria-label="Phrase à décoder">
+                <!-- Généré dynamiquement par JavaScript -->
+            </div>
+
+            <!-- Barre d'actions -->
+            <div class="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-center gap-3">
+                <button id="btn-verify" type="button" class="px-6 py-3 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#b88d2c] text-[#0b1016] font-semibold text-sm tracking-wide shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer">
+                    Vérifier
+                </button>
+                <button id="btn-hint-1" type="button" class="px-4 py-3 rounded-xl border border-[#c87d55]/60 bg-[#c87d55]/10 text-[#f0e6d2] font-medium text-sm hover:bg-[#c87d55]/20 active:scale-95 transition cursor-pointer">
+                    Indice 1
+                </button>
+                <button id="btn-hint-2" type="button" class="px-4 py-3 rounded-xl border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#e6c970] font-medium text-sm hover:bg-[#d4af37]/20 active:scale-95 transition cursor-pointer">
+                    Indice 2
+                </button>
+                <button id="btn-reset" type="button" class="px-5 py-3 rounded-xl border border-white/15 bg-white/5 text-[#94a3b8] font-medium text-sm hover:text-[#f0e6d2] hover:bg-white/10 active:scale-95 transition cursor-pointer">
+                    Réinitialiser la grille
+                </button>
+            </div>
+
+            <!-- Message de retour -->
+            <div id="feedback-box" class="hidden mt-5 rounded-xl px-4 py-3 text-center text-sm font-medium border fade-in" role="status"></div>
+
+            <!-- Conteneur des indices progressifs -->
+            <div id="hints-container" class="hidden mt-5 space-y-2.5"></div>
+        </section>
+
+        <!-- Légende interactive des 8 symboles uniques + clavier virtuel AZERTY -->
+        <section class="rounded-2xl border border-white/10 bg-[#131b24]/75 p-5 sm:p-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                <h2 class="font-serif-display text-sm sm:text-base tracking-widest uppercase text-[#e6c970]">
+                    Table des 8 Symboles Uniques
+                </h2>
+                <span class="text-xs text-[#94a3b8]">
+                    Remplir une forme met automatiquement à jour toutes ses occurrences
+                </span>
+            </div>
+
+            <div id="legend-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2.5 sm:gap-3">
+                <!-- Généré dynamiquement -->
+            </div>
+
+            <!-- Clavier virtuel AZERTY complet -->
+            <div class="mt-6 pt-5 border-t border-white/10">
+                <div id="virtual-keyboard" class="flex flex-col items-center gap-2">
+                    <!-- Généré dynamiquement -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Encadré de victoire : Révélation historique + Ticket officiel -->
+        <section id="victory-reveal" class="hidden rounded-2xl border border-[#d4af37]/55 bg-gradient-to-br from-[#19222d] to-[#0f151c] p-6 sm:p-8 shadow-2xl fade-in space-y-6">
+            <div class="flex items-start gap-4">
+                <div class="shrink-0 w-10 h-10 rounded-full border border-[#d4af37]/50 bg-[#d4af37]/15 flex items-center justify-center text-[#e6c970] text-lg">
+                    ✦
+                </div>
+                <div class="space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-medium tracking-wide">
+                        <span>Bravo, vous avez réussi l'énigme !</span>
+                    </div>
+                    <h3 class="font-serif-display text-lg sm:text-xl text-[#e6c970]">
+                        Révélation historique
+                    </h3>
+                    <p class="text-sm sm:text-base text-[#f0e6d2]/95 leading-relaxed">
+                        Bravo&nbsp;! Vous avez déchiffré <strong>«&nbsp;QUI MESURE DURE&nbsp;»</strong>, la devise historique de <strong>Commercy</strong> (Meuse).
+                    </p>
+                    <p class="text-sm text-[#cbd5e1] leading-relaxed">
+                        Cette formule est tirée de la <strong>charte d'affranchissement accordée à la ville en 1324</strong> par Jean de Sarrebruck. Elle figure officiellement sur le blason de Commercy composé par l'héraldiste <strong>Robert Louis</strong> et adopté le <strong>11 juillet 1957</strong>.
+                    </p>
+                    <p class="text-xs sm:text-sm text-[#94a3b8] border-t border-white/10 pt-3">
+                        Vous avez déjoué le piège de symétrie&nbsp;: le triangle du <em>U</em> dans <em>DURE</em> avait simplement pivoté de 180°&nbsp;!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Formulaire de saisie du nom du gagnant -->
+            <div id="winner-form-box" class="rounded-xl border border-[#d4af37]/30 bg-[#0b1016]/70 p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <h4 class="font-serif-display text-sm sm:text-base text-[#e6c970] tracking-wide">
+                        Enregistrez votre victoire
+                    </h4>
+                    <span id="victory-timestamp-preview" class="text-xs text-[#94a3b8]"></span>
+                </div>
+                <p class="text-xs sm:text-sm text-[#cbd5e1]">
+                    Bravo, vous avez réussi l'énigme ! Inscrivez votre nom ou pseudo ci-dessous pour générer votre ticket officiel horodaté.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input
+                        id="winner-name-input"
+                        type="text"
+                        maxlength="40"
+                        placeholder="Votre nom ou pseudo..."
+                        autocomplete="name"
+                        class="flex-1 rounded-xl border border-white/20 bg-[#131b24] px-4 py-3 text-sm text-[#f0e6d2] placeholder-[#64748b] focus:outline-none focus:border-[#d4af37] focus:ring-1 focus:ring-[#d4af37]"
+                    />
+                    <button
+                        id="btn-generate-ticket"
+                        type="button"
+                        class="px-5 py-3 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#b88d2c] text-[#0b1016] font-semibold text-sm tracking-wide shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
+                    >
+                        Générer mon ticket
+                    </button>
+                </div>
+                <p id="winner-name-error" class="hidden text-xs text-rose-300"></p>
+            </div>
+
+            <!-- Ticket Personnel Officiel (affiché après validation du nom) -->
+            <div id="ticket-section" class="hidden space-y-4 fade-in">
+                <div id="ticket-printable" class="relative overflow-hidden rounded-2xl border-2 border-[#d4af37]/75 bg-gradient-to-br from-[#141c26] via-[#0e141c] to-[#1a222d] p-6 sm:p-8 shadow-2xl">
+                    <!-- Encoches latérales façon billet -->
+                    <span class="ticket-cutout-left" aria-hidden="true"></span>
+                    <span class="ticket-cutout-right" aria-hidden="true"></span>
+
+                    <!-- Cadre intérieur pointillé doré -->
+                    <div class="rounded-xl border border-dashed border-[#d4af37]/50 p-5 sm:p-6 space-y-5">
+                        <div class="text-center space-y-1.5 border-b border-[#d4af37]/25 pb-4">
+                            <p class="text-[11px] uppercase tracking-[0.26em] text-[#d4af37]">
+                                ✦ Certificat Officiel ✦
+                            </p>
+                            <h4 class="font-serif-display text-lg sm:text-2xl font-semibold text-[#f0e6d2] tracking-wide">
+                                TICKET DE VICTOIRE — L'Énigme des Formes
+                            </h4>
+                            <p class="text-xs sm:text-sm text-emerald-300 font-medium">
+                                l'heure déterminera votre niveau dans la liste des gagnants
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center sm:text-left">
+                            <div class="space-y-1">
+                                <span class="text-[11px] uppercase tracking-widest text-[#94a3b8]">Gagnant(e)</span>
+                                <p id="ticket-winner-name" class="font-serif-display text-xl sm:text-2xl text-[#e6c970] break-words">—</p>
+                            </div>
+                            <div class="space-y-1 sm:text-right">
+                                <span class="text-[11px] uppercase tracking-widest text-[#94a3b8]">Date &amp; heure de victoire</span>
+                                <p id="ticket-timestamp" class="text-sm sm:text-base font-medium text-[#f0e6d2]">—</p>
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl border border-[#d4af37]/30 bg-[#0b1016]/70 py-3.5 px-4 text-center space-y-1">
+                            <span class="block text-[10px] uppercase tracking-[0.24em] text-[#94a3b8]">Formule déchiffrée</span>
+                            <span class="block font-serif-display text-lg sm:text-xl tracking-[0.18em] text-[#e6c970] font-semibold">
+                                QUI MESURE DURE
+                            </span>
+                            <span class="block text-[11px] text-[#94a3b8] pt-1">
+                                Devise de Commercy — Charte d'affranchissement de 1324
+                            </span>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t border-[#d4af37]/20 text-[11px] text-[#94a3b8]">
+                            <span>Identifiant unique du ticket</span>
+                            <span id="ticket-id" class="font-mono text-[#e6c970] tracking-wider">—</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Boutons d'action sous le ticket -->
+                <div id="ticket-actions" class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <button
+                        id="btn-print-ticket"
+                        type="button"
+                        class="px-5 py-2.5 rounded-xl border border-[#d4af37]/50 bg-[#d4af37]/10 text-[#f0e6d2] text-sm font-medium hover:bg-[#d4af37]/20 active:scale-95 transition cursor-pointer"
+                    >
+                        Imprimer mon ticket
+                    </button>
+                    <button
+                        id="btn-download-ticket"
+                        type="button"
+                        class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#b88d2c] text-[#0b1016] text-sm font-semibold shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer"
+                    >
+                        Télécharger mon ticket (Image PNG)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-10 text-center text-xs text-[#64748b]">
+        L'Énigme des Formes — Jeu de décodage interactif
+    </footer>
+
+    <!-- Logique principale du jeu encapsulée dans DOMContentLoaded -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            'use strict';
+
+            // --- CONFIGURATION DE L'ÉNIGME ---
+            // Trois mots sans aucun séparateur artificiel : QUI (3) | MESURE (6) | DURE (4)
+			
+			const TIMER_KEY = 'enigme_start_time';
+const SOLVED_MS_KEY = 'enigme_solve_duration_ms';
+
+function startTimerIfNeeded() {
+  if (!localStorage.getItem(TIMER_KEY) && !localStorage.getItem(SOLVED_MS_KEY)) {
+    localStorage.setItem(TIMER_KEY, String(Date.now()));
+  }
+}
+
+function finishTimer() {
+  const existing = localStorage.getItem(SOLVED_MS_KEY);
+  if (existing) return Number(existing);
+
+  const start = Number(localStorage.getItem(TIMER_KEY) || Date.now());
+  const elapsedMs = Math.max(0, Date.now() - start);
+  localStorage.setItem(SOLVED_MS_KEY, String(elapsedMs));
+  return elapsedMs;
+}
+
+function formatDuration(ms) {
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return h > 0 ? `${h}h ${m}m ${s}s` : `${m}m ${s}s`;
+}
+			
+			
+			
+			
+			
+            const WORD_BLOCKS = [
+                {
+                    label: 'Mot 1',
+                    letters: [
+                        { char: 'Q', rotate: 0 },
+                        { char: 'U', rotate: 0 },
+                        { char: 'I', rotate: 0 }
+                    ]
+                },
+                {
+                    label: 'Mot 2',
+                    letters: [
+                        { char: 'M', rotate: 0 },
+                        { char: 'E', rotate: 0 },
+                        { char: 'S', rotate: 0 },
+                        { char: 'U', rotate: 0 },
+                        { char: 'R', rotate: 0 },
+                        { char: 'E', rotate: 0 }
+                    ]
+                },
+                {
+                    label: 'Mot 3',
+                    letters: [
+                        { char: 'D', rotate: 0 },
+                        { char: 'U', rotate: 180 }, // Piège de symétrie : rotation à 180°
+                        { char: 'R', rotate: 0 },
+                        { char: 'E', rotate: 0 }
+                    ]
+                }
+            ];
+
+            // Les 8 lettres uniques à découvrir
+            const UNIQUE_LETTERS = ['Q', 'U', 'I', 'M', 'E', 'S', 'R', 'D'];
+
+            // Formes géométriques dorées bien distinctes en SVG (viewBox 0 0 40 40)
+            const SHAPE_SVG = {
+                Q: '<circle cx="20" cy="20" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="20" cy="20" r="3" fill="currentColor"/>',
+                U: '<polygon points="20,6 34,32 6,32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
+                I: '<rect x="10" y="10" width="20" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+                M: '<polygon points="20,5 34,20 20,35 6,20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
+                E: '<polygon points="20,5 33,12.5 33,27.5 20,35 7,27.5 7,12.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
+                S: '<polygon points="20,5 24.2,14.8 34.8,15.6 26.7,22.5 29.2,32.9 20,27.3 10.8,32.9 13.3,22.5 5.2,15.6 15.8,14.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+                R: '<polygon points="20,6 33.3,15.7 28.2,31.3 11.8,31.3 6.7,15.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
+                D: '<path d="M20,6 L20,34 M6,20 L34,20 M10.5,10.5 L29.5,29.5 M29.5,10.5 L10.5,29.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'
+            };
+
+            // Deux indices progressifs
+            const HINT_TEXTS = {
+                1: "Indice 1 — Structure : le premier mot est un pronom relatif de 3 lettres, suivi d'un verbe d'action au présent (6 lettres) puis d'un verbe évoquant la longévité (4 lettres).",
+                2: "Indice 2 — Piège de symétrie : un même symbole géométrique (le triangle) a simplement été pivoté de 180° dans le dernier mot. Les deux derniers mots partagent exactement la même terminaison."
+            };
+
+            // Rangées du clavier virtuel AZERTY
+            const AZERTY_ROWS = [
+                ['A', 'Z', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+                ['Q', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'M'],
+                ['W', 'X', 'C', 'V', 'B', 'N']
+            ];
+
+            // --- ÉTAT DU JEU ---
+            let guesses = {};
+            let selectedSymbol = 'Q';
+            let hintsUnlocked = { 1: false, 2: false };
+            let isSolved = false;
+            let victoryDate = null;
+            let victoryTimestampText = '';
+            let currentTicketId = '';
+            let currentWinnerName = '';
+
+            // --- RÉFÉRENCES DOM ---
+            const cipherBoard = document.getElementById('cipher-board');
+            const legendGrid = document.getElementById('legend-grid');
+            const virtualKeyboard = document.getElementById('virtual-keyboard');
+            const selectionIndicator = document.getElementById('selection-indicator');
+            const feedbackBox = document.getElementById('feedback-box');
+            const hintsContainer = document.getElementById('hints-container');
+            const puzzleCard = document.getElementById('puzzle-card');
+            const victoryReveal = document.getElementById('victory-reveal');
+            const btnVerify = document.getElementById('btn-verify');
+            const btnHint1 = document.getElementById('btn-hint-1');
+            const btnHint2 = document.getElementById('btn-hint-2');
+            const btnReset = document.getElementById('btn-reset');
+            const victoryTimestampPreview = document.getElementById('victory-timestamp-preview');
+            const winnerNameInput = document.getElementById('winner-name-input');
+            const winnerNameError = document.getElementById('winner-name-error');
+            const btnGenerateTicket = document.getElementById('btn-generate-ticket');
+            const ticketSection = document.getElementById('ticket-section');
+            const ticketWinnerName = document.getElementById('ticket-winner-name');
+            const ticketTimestamp = document.getElementById('ticket-timestamp');
+            const ticketIdEl = document.getElementById('ticket-id');
+            const btnPrintTicket = document.getElementById('btn-print-ticket');
+            const btnDownloadTicket = document.getElementById('btn-download-ticket');
+
+            /**
+             * Construit le code SVG d'une forme géométrique avec rotation éventuelle.
+             */
+            function createShapeSVG(char, rotate, sizeClass) {
+                const svgBody = SHAPE_SVG[char] || '';
+                const transformStyle = rotate ? ' style="transform: rotate(' + rotate + 'deg);"' : '';
+                return (
+                    '<svg viewBox="0 0 40 40" class="' + sizeClass + ' text-[#d4af37] transition-transform duration-200"' +
+                    transformStyle + ' aria-hidden="true">' + svgBody + '</svg>'
+                );
+            }
+
+            /**
+             * Formate une date en français précis : "21 décembre 2026 à 14h05:12".
+             */
+            function formatVictoryDate(date) {
+                const datePart = date.toLocaleDateString('fr-FR', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                });
+                const hh = String(date.getHours()).padStart(2, '0');
+                const mm = String(date.getMinutes()).padStart(2, '0');
+                const ss = String(date.getSeconds()).padStart(2, '0');
+                return datePart + ' à ' + hh + 'h' + mm + ':' + ss;
+            }
+
+            /**
+             * Génère un identifiant unique au format EF-AAMMJJ-XXXX.
+             */
+            function generateTicketId(date) {
+                const yy = String(date.getFullYear()).slice(-2);
+                const mo = String(date.getMonth() + 1).padStart(2, '0');
+                const dd = String(date.getDate()).padStart(2, '0');
+                const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+                return 'EF-' + yy + mo + dd + '-' + rand;
+            }
+
+            /**
+             * Affiche la grille des 3 mots avec surbrillance de toutes les occurrences du symbole sélectionné.
+             */
+            function renderBoard() {
+                cipherBoard.innerHTML = '';
+
+                WORD_BLOCKS.forEach(function (word) {
+                    const wordWrapper = document.createElement('div');
+                    wordWrapper.className = 'flex items-center gap-1.5 sm:gap-2 px-3 py-2.5 rounded-2xl border border-white/10 bg-[#0b1016]/55';
+                    wordWrapper.setAttribute('aria-label', word.label);
+
+                    word.letters.forEach(function (item) {
+                        const tile = document.createElement('button');
+                        tile.type = 'button';
+                        const isSelected = selectedSymbol === item.char;
+                        const currentGuess = guesses[item.char] || '';
+
+                        tile.className = [
+                            'flex flex-col items-center justify-between w-10 h-[4.4rem] sm:w-14 sm:h-20 p-1.5 sm:p-2 rounded-xl border border-white/15 bg-[#131b24]/90 transition-all duration-200 cursor-pointer focus:outline-none',
+                            isSelected ? 'tile-selected' : 'hover:border-[#d4af37]/50 hover:bg-[#d4af37]/5'
+                        ].join(' ');
+
+                        tile.setAttribute('aria-label', 'Symbole ' + (currentGuess ? 'associé à ' + currentGuess : 'non décodé'));
+                        tile.innerHTML =
+                            createShapeSVG(item.char, item.rotate, 'w-6 h-6 sm:w-8 sm:h-8') +
+                            '<span class="w-full text-center font-serif-display text-base sm:text-lg font-semibold leading-none pt-1 border-t border-white/10 ' +
+                            (currentGuess ? 'text-[#f0e6d2]' : 'text-[#64748b]') + '">' +
+                            (currentGuess || '·') + '</span>';
+
+                        tile.addEventListener('click', function () {
+                            if (isSolved) return;
+                            selectedSymbol = item.char;
+                            updateSelectionIndicator();
+                            renderBoard();
+                            renderLegend();
+                        });
+
+                        wordWrapper.appendChild(tile);
+                    });
+
+                    cipherBoard.appendChild(wordWrapper);
+                });
+            }
+
+            /**
+             * Affiche la légende des 8 formes uniques.
+             */
+            function renderLegend() {
+                legendGrid.innerHTML = '';
+
+                UNIQUE_LETTERS.forEach(function (char, idx) {
+                    const isSelected = selectedSymbol === char;
+                    const currentGuess = guesses[char] || '';
+
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = [
+                        'flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border border-white/10 bg-[#0b1016]/70 transition-all duration-200 cursor-pointer focus:outline-none',
+                        isSelected ? 'tile-selected' : 'hover:border-[#d4af37]/40'
+                    ].join(' ');
+
+                    card.setAttribute('aria-label', 'Symbole unique ' + (idx + 1));
+                    card.innerHTML =
+                        createShapeSVG(char, 0, 'w-7 h-7') +
+                        '<span class="font-serif-display text-sm font-semibold ' +
+                        (currentGuess ? 'text-[#e6c970]' : 'text-[#64748b]') + '">' +
+                        (currentGuess || '?') + '</span>';
+
+                    card.addEventListener('click', function () {
+                        if (isSolved) return;
+                        selectedSymbol = char;
+                        updateSelectionIndicator();
+                        renderBoard();
+                        renderLegend();
+                    });
+
+                    legendGrid.appendChild(card);
+                });
+            }
+
+            /**
+             * Génère le clavier virtuel AZERTY complet avec la touche Effacer / Retour arrière.
+             */
+            function renderKeyboard() {
+                virtualKeyboard.innerHTML = '';
+
+                AZERTY_ROWS.forEach(function (row, rowIndex) {
+                    const rowEl = document.createElement('div');
+                    rowEl.className = 'flex flex-wrap items-center justify-center gap-1.5';
+
+                    row.forEach(function (letter) {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.textContent = letter;
+                        btn.className = 'w-8 h-9 sm:w-9 sm:h-10 rounded-lg border border-white/15 bg-white/5 text-xs sm:text-sm font-medium text-[#f0e6d2] hover:bg-[#d4af37]/20 hover:border-[#d4af37]/50 active:scale-95 transition cursor-pointer';
+                        btn.addEventListener('click', function () {
+                            assignLetter(letter);
+                        });
+                        rowEl.appendChild(btn);
+                    });
+
+                    // Ajoute la touche Effacer à la fin de la troisième rangée AZERTY
+                    if (rowIndex === AZERTY_ROWS.length - 1) {
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.textContent = '⌫ Effacer';
+                        delBtn.title = 'Effacer la lettre du symbole sélectionné';
+                        delBtn.className = 'px-3 h-9 sm:h-10 rounded-lg border border-[#c87d55]/50 bg-[#c87d55]/15 text-xs sm:text-sm font-medium text-[#f0e6d2] hover:bg-[#c87d55]/25 active:scale-95 transition cursor-pointer';
+                        delBtn.addEventListener('click', function () {
+                            assignLetter('');
+                        });
+                        rowEl.appendChild(delBtn);
+                    }
+
+                    virtualKeyboard.appendChild(rowEl);
+                });
+            }
+
+            function updateSelectionIndicator() {
+                const idx = UNIQUE_LETTERS.indexOf(selectedSymbol) + 1;
+                const current = guesses[selectedSymbol] || 'non attribuée';
+                selectionIndicator.textContent = 'Symbole #' + idx + ' sélectionné (' + current + ')';
+            }
+
+            /**
+             * Assigne une lettre à la forme sélectionnée et vérifie automatiquement la victoire.
+             */
+            function assignLetter(letter) {
+                if (isSolved || !selectedSymbol) return;
+                const normalized = letter.toUpperCase();
+                if (normalized === '' || /^[A-Z]$/.test(normalized)) {
+                    if (normalized === '') {
+                        delete guesses[selectedSymbol];
+                    } else {
+                        guesses[selectedSymbol] = normalized;
+                    }
+                    hideFeedback();
+                    updateSelectionIndicator();
+                    renderBoard();
+                    renderLegend();
+
+                    const allCorrect = UNIQUE_LETTERS.every(function (c) {
+                        return guesses[c] === c;
+                    });
+                    if (allCorrect) {
+                        verifySolution();
+                    }
+                }
+            }
+
+            function showFeedback(message, type) {
+                feedbackBox.classList.remove(
+                    'hidden',
+                    'border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200',
+                    'border-[#c87d55]/40', 'bg-[#c87d55]/10', 'text-[#f0e6d2]'
+                );
+                if (type === 'success') {
+                    feedbackBox.classList.add('border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200');
+                } else {
+                    feedbackBox.classList.add('border-[#c87d55]/40', 'bg-[#c87d55]/10', 'text-[#f0e6d2]');
+                }
+                feedbackBox.textContent = message;
+            }
+
+            function hideFeedback() {
+                feedbackBox.classList.add('hidden');
+            }
+
+            /**
+             * Vérifie si les 13 cases forment exactement QUI MESURE DURE.
+             */
+            function verifySolution() {
+                let correctLetters = 0;
+                const totalLetters = 13;
+
+                WORD_BLOCKS.forEach(function (word) {
+                    word.letters.forEach(function (item) {
+                        if (guesses[item.char] === item.char) {
+                            correctLetters++;
+                        }
+                    });
+                });
+
+                if (correctLetters === totalLetters) {
+                    isSolved = true;
+                    victoryDate = new Date();
+                    victoryTimestampText = formatVictoryDate(victoryDate);
+                    currentTicketId = generateTicketId(victoryDate);
+                    victoryTimestampPreview.textContent = 'Figé le ' + victoryTimestampText;
+
+                    showFeedback('Félicitations ! Vous avez déchiffré la formule : QUI MESURE DURE.', 'success');
+                    puzzleCard.classList.add('victory-glow');
+                    victoryReveal.classList.remove('hidden');
+                    btnVerify.disabled = true;
+                    btnVerify.classList.add('opacity-60', 'cursor-not-allowed');
+                    victoryReveal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    const uniqueCorrect = UNIQUE_LETTERS.filter(function (c) {
+                        return guesses[c] === c;
+                    }).length;
+                    showFeedback(
+                        'Pas encore ! Vous avez ' + correctLetters + ' / ' + totalLetters +
+                        ' lettres bien placées (' + uniqueCorrect + ' / 8 symboles corrects).',
+                        'info'
+                    );
+                    puzzleCard.classList.remove('shake');
+                    void puzzleCard.offsetWidth;
+                    puzzleCard.classList.add('shake');
+                }
+            }
+
+            /**
+             * Déverrouille et affiche un indice progressif (1 ou 2).
+             */
+            function unlockHint(num) {
+                if (hintsUnlocked[num]) return;
+                hintsUnlocked[num] = true;
+                hintsContainer.classList.remove('hidden');
+
+                const hintEl = document.createElement('div');
+                hintEl.className = 'rounded-xl border border-[#d4af37]/25 bg-[#d4af37]/5 px-4 py-3 text-xs sm:text-sm text-[#e6c970] fade-in';
+                hintEl.textContent = HINT_TEXTS[num];
+                hintsContainer.appendChild(hintEl);
+
+                const btn = num === 1 ? btnHint1 : btnHint2;
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+
+            /**
+             * Valide le nom du gagnant et affiche le Ticket Personnel Officiel.
+             */
+            function generateWinnerTicket() {
+                const name = winnerNameInput.value.trim();
+                if (!name) {
+                    winnerNameError.textContent = 'Veuillez saisir votre nom ou pseudo pour générer votre ticket.';
+                    winnerNameError.classList.remove('hidden');
+                    winnerNameInput.focus();
+                    return;
+                }
+                winnerNameError.classList.add('hidden');
+
+                if (!victoryDate) {
+                    victoryDate = new Date();
+                    victoryTimestampText = formatVictoryDate(victoryDate);
+                }
+                if (!currentTicketId) {
+                    currentTicketId = generateTicketId(victoryDate);
+                }
+
+                currentWinnerName = name;
+                ticketWinnerName.textContent = name;
+                ticketTimestamp.textContent = victoryTimestampText;
+                ticketIdEl.textContent = currentTicketId;
+                ticketSection.classList.remove('hidden');
+                ticketSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            /**
+             * Dessine le ticket de victoire sur un canvas HTML5 et déclenche le téléchargement PNG.
+             */
+            function downloadTicketAsPNG() {
+                if (!currentWinnerName) return;
+
+                const canvas = document.createElement('canvas');
+                const width = 900;
+                const height = 500;
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+
+                // Fond dégradé sombre élégant
+                const bg = ctx.createLinearGradient(0, 0, width, height);
+                bg.addColorStop(0, '#141c26');
+                bg.addColorStop(0.5, '#0e141c');
+                bg.addColorStop(1, '#1a222d');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, width, height);
+
+                // Bordure dorée extérieure
+                ctx.strokeStyle = '#d4af37';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(20, 20, width - 40, height - 40);
+
+                // Bordure intérieure pointillée dorée
+                ctx.save();
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([8, 6]);
+                ctx.strokeRect(42, 42, width - 84, height - 84);
+                ctx.restore();
+
+                // Surtitre
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#d4af37';
+                ctx.font = '600 15px Inter, sans-serif';
+                ctx.fillText('CERTIFICAT OFFICIEL', width / 2, 88);
+
+                // Titre du ticket
+                ctx.fillStyle = '#f0e6d2';
+                ctx.font = '700 30px Cinzel, Georgia, serif';
+                ctx.fillText("TICKET DE VICTOIRE — L'Énigme des Formes", width / 2, 136);
+
+                // Mention Premier(e)
+                ctx.fillStyle = '#6ee7b7';
+                ctx.font = '600 18px Inter, sans-serif';
+                ctx.fillText("Premier(e) à avoir résolu l'énigme", width / 2, 170);
+
+                // Ligne de séparation
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(90, 196);
+                ctx.lineTo(width - 90, 196);
+                ctx.stroke();
+
+                // Gagnant(e)
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '500 14px Inter, sans-serif';
+                ctx.fillText('GAGNANT(E)', width / 2, 230);
+
+                ctx.fillStyle = '#e6c970';
+                ctx.font = '700 34px Cinzel, Georgia, serif';
+                ctx.fillText(currentWinnerName, width / 2, 272);
+
+                // Date et heure
+                ctx.fillStyle = '#f0e6d2';
+                ctx.font = '500 18px Inter, sans-serif';
+                ctx.fillText('Victoire enregistrée le ' + victoryTimestampText, width / 2, 310);
+
+                // Encadré formule déchiffrée + note historique
+                ctx.fillStyle = 'rgba(11, 16, 22, 0.8)';
+                ctx.fillRect(150, 334, width - 300, 82);
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(150, 334, width - 300, 82);
+
+                ctx.fillStyle = '#e6c970';
+                ctx.font = '700 24px Cinzel, Georgia, serif';
+                ctx.fillText('QUI MESURE DURE', width / 2, 372);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '400 14px Inter, sans-serif';
+                ctx.fillText("Devise de Commercy — Charte d'affranchissement de 1324", width / 2, 400);
+
+                // Identifiant unique
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '500 13px monospace';
+                ctx.fillText('ID Ticket : ' + currentTicketId, width / 2, 446);
+
+                // Nom de fichier sécurisé
+                const safeName = currentWinnerName
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-zA-Z0-9_-]/g, '_')
+                    .replace(/_+/g, '_')
+                    .toLowerCase() || 'gagnant';
+
+                const link = document.createElement('a');
+                link.download = 'ticket_victoire_' + safeName + '.png';
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            /**
+             * Réinitialise complètement la grille et la partie.
+             */
+            function resetGame() {
+                guesses = {};
+                selectedSymbol = 'Q';
+                hintsUnlocked = { 1: false, 2: false };
+                isSolved = false;
+                victoryDate = null;
+                victoryTimestampText = '';
+                currentTicketId = '';
+                currentWinnerName = '';
+
+                hideFeedback();
+                hintsContainer.innerHTML = '';
+                hintsContainer.classList.add('hidden');
+                btnHint1.disabled = false;
+                btnHint1.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnHint2.disabled = false;
+                btnHint2.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnVerify.disabled = false;
+                btnVerify.classList.remove('opacity-60', 'cursor-not-allowed');
+                puzzleCard.classList.remove('victory-glow', 'shake');
+                victoryReveal.classList.add('hidden');
+                ticketSection.classList.add('hidden');
+                winnerNameInput.value = '';
+                winnerNameError.classList.add('hidden');
+                victoryTimestampPreview.textContent = '';
+
+                updateSelectionIndicator();
+                renderBoard();
+                renderLegend();
+            }
+
+            // --- ÉCOUTEURS D'ÉVÉNEMENTS DU JEU ---
+            document.addEventListener('keydown', function (event) {
+                // Laisse la saisie fonctionner normalement dans le champ du nom du gagnant
+                if (event.target && (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA')) {
+                    return;
+                }
+                if (isSolved) return;
+                if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+                if (event.key === 'Backspace' || event.key === 'Delete') {
+                    event.preventDefault();
+                    assignLetter('');
+                } else if (/^[a-zA-Z]$/.test(event.key)) {
+                    assignLetter(event.key);
+                } else if (event.key === 'Enter') {
+                    verifySolution();
+                } else if (event.key === 'ArrowRight') {
+                    const idx = UNIQUE_LETTERS.indexOf(selectedSymbol);
+                    selectedSymbol = UNIQUE_LETTERS[(idx + 1) % UNIQUE_LETTERS.length];
+                    updateSelectionIndicator();
+                    renderBoard();
+                    renderLegend();
+                } else if (event.key === 'ArrowLeft') {
+                    const idx = UNIQUE_LETTERS.indexOf(selectedSymbol);
+                    selectedSymbol = UNIQUE_LETTERS[(idx - 1 + UNIQUE_LETTERS.length) % UNIQUE_LETTERS.length];
+                    updateSelectionIndicator();
+                    renderBoard();
+                    renderLegend();
+                }
+            });
+
+            btnVerify.addEventListener('click', verifySolution);
+            btnHint1.addEventListener('click', function () { unlockHint(1); });
+            btnHint2.addEventListener('click', function () { unlockHint(2); });
+            btnReset.addEventListener('click', resetGame);
+            btnGenerateTicket.addEventListener('click', generateWinnerTicket);
+            winnerNameInput.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    generateWinnerTicket();
+                }
+            });
+            btnPrintTicket.addEventListener('click', function () { window.print(); });
+            btnDownloadTicket.addEventListener('click', downloadTicketAsPNG);
+
+            // --- PROTECTION COSMÉTIQUE (clic droit et raccourcis d'inspection) ---
+            document.addEventListener('contextmenu', function (e) {
+                e.preventDefault();
+            });
+
+            document.addEventListener('keydown', function (e) {
+                const mod = e.ctrlKey || e.metaKey;
+                const key = e.key ? e.key.toUpperCase() : '';
+
+                if (
+                    e.key === 'F12' ||
+                    (mod && e.shiftKey && (key === 'I' || key === 'J' || key === 'C')) ||
+                    (e.metaKey && e.altKey && (key === 'I' || key === 'J' || key === 'C')) ||
+                    (mod && (key === 'U' || key === 'S'))
+                ) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+
+            // --- INITIALISATION IMMÉDIATE ---
+            updateSelectionIndicator();
+            renderBoard();
+            renderLegend();
+            renderKeyboard();
+        });
+    </script>
+</body>
+</html>
